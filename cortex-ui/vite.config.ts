@@ -9,15 +9,15 @@ export default defineConfig({
     allowedHosts: true,
     proxy: {
       '/agents': {
-        target: 'http://localhost:8001',
+        target: 'http://localhost:8008',
         changeOrigin: true,
       },
       '/multi/ws': {
-        target: 'ws://localhost:8001',
+        target: 'ws://localhost:8008',
         ws: true,
       },
       '/single/ws': {
-        target: 'ws://localhost:8001',
+        target: 'ws://localhost:8008',
         ws: true,
       },
     },

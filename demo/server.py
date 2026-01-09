@@ -16,8 +16,8 @@ def parse_args():
     parser.add_argument(
         "--port",
         type=int,
-        default=8001,
-        help="Server port (default: 8001)",
+        default=8008,
+        help="Server port (default: 8008)",
     )
     return parser.parse_args()
 

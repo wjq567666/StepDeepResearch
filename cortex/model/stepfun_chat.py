@@ -101,8 +101,8 @@ class StepFunClient:
     Returns raw OpenAI format data, with an additional reasoning field in message.
     """
 
-    DEFAULT_API_BASE = "https://api.stepfun.com"
-    CHAT_COMPLETIONS_ENDPOINT = "/v1/chat/completions"
+    DEFAULT_API_BASE = "https://open.bigmodel.cn/api/paas/v4/"
+    CHAT_COMPLETIONS_ENDPOINT = "/chat/completions"
 
     def __init__(
         self,

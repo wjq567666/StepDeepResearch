@@ -4,6 +4,7 @@ import { ConfigProvider } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import AgentList from './pages/AgentList';
 import ChatPage from './pages/ChatPage';
+import LogViewer from './pages/LogViewer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 const App: React.FC = () => {
@@ -14,6 +15,7 @@ const App: React.FC = () => {
           <Routes>
             <Route path="/" element={<AgentList />} />
             <Route path="/chat/:agentName" element={<ChatPage />} />
+            <Route path="/logs" element={<LogViewer />} />
           </Routes>
         </Router>
       </ConfigProvider>

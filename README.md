@@ -525,11 +525,11 @@ Get your StepFun API key(s) from [StepFun Open Platform](https://platform.stepfu
 # Model provider
 export MODEL_PROVIDER="stepfun"
 # Model API base URL (StepFun)
-export MODEL_BASE="https://api.stepfun.com"
+export MODEL_BASE="https://open.bigmodel.cn/api/paas/v4/"
 # StepFun model API key
 export STEP_MODEL_API_KEY="your-model-api-key"
 # Search API base URL (StepFun search service)
-export STEP_SEARCH_API_BASE="https://api.stepfun.com"
+export STEP_SEARCH_API_BASE="https://open.bigmodel.cn/api/paas/v4/"
 # StepFun search API key
 export STEP_SEARCH_API_KEY="your-search-api-key"
 ```
@@ -547,9 +547,9 @@ python -m demo.server [OPTIONS]
 ```
 
 Options:
-- `--port PORT` Server port (default: `8001`)
+- `--port PORT` Server port (default: `8008`)
 
-The service runs on `http://localhost:8001` by default.
+The service runs on `http://localhost:8008` by default.
 
 **Main endpoints:**
 - `GET /agents` - Get list of all available Agents

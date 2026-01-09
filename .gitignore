@@ -30,3 +30,4 @@ traces/
 *.db
 
 eval/
+.env
