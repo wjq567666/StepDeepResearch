@@ -20,7 +20,7 @@ class SearchResult(TypedDict):
     results: list[SearchResultItem]
 
 
-_DEFAULT_SEARCH_URL = os.getenv("STEP_SEARCH_API_BASE", "https://api.stepfun.com") + "/v1/search"
+_DEFAULT_SEARCH_URL = os.getenv("STEP_SEARCH_API_BASE", "https://open.bigmodel.cn/api/paas/v4/") +"/chat/completions"
 # Prefer the dedicated search key; fall back to legacy STEP_API_KEY for compatibility.
 _DEFAULT_AUTH_BEARER = os.getenv("STEP_SEARCH_API_KEY") or os.getenv("STEP_API_KEY", "")
 

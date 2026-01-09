@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { AgentConfig, AgentEvent, ChatMessage } from '../types';
 
-const DEFAULT_API_BASE_URL = 'http://localhost:8001';
+const DEFAULT_API_BASE_URL = 'http://localhost:8008';
 
 const sanitizeBaseUrl = (url?: string | null): string => {
   if (!url) {

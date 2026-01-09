@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Row, Col, Modal, Button, Spin, Typography, Alert, Dropdown } from 'antd';
-import { MessageOutlined, RobotOutlined, ReloadOutlined, DownOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
+import { Card, Row, Col, Modal, Button, Spin, Typography, Alert, Dropdown, Space } from 'antd';
+import { MessageOutlined, RobotOutlined, ReloadOutlined, DownOutlined, TeamOutlined, UserOutlined, BugOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { fetchAgents } from '../services/api';
 import { AgentConfig } from '../types';
@@ -83,7 +83,16 @@ const AgentList: React.FC = () => {
         <Title level={2} style={{ margin: 0 }}>
           <RobotOutlined /> Agent List
         </Title>
-        <EndpointConfig onSave={loadAgents} />
+        <Space>
+          <Button 
+            type="default" 
+            icon={<BugOutlined />}
+            onClick={() => navigate('/logs')}
+          >
+            日志查看器
+          </Button>
+          <EndpointConfig onSave={loadAgents} />
+        </Space>
       </div>
       
       {error && (

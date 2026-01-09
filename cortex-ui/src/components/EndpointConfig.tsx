@@ -36,7 +36,7 @@ export const EndpointConfig: React.FC<EndpointConfigProps> = ({ onSave }) => {
           <Input
             value={endpoint}
             onChange={(e) => setEndpoint(e.target.value)}
-            placeholder="http://localhost:8001"
+            placeholder="http://localhost:8008"
             style={{ width: 250 }}
             size="small"
           />

@@ -134,7 +134,7 @@ def get_dr_agent_config() -> AgentConfig:
                 "stream": True,
                 "reasoning_format": "deepseek-style",  # StepFun parameter
             },
-            explicit_api_base=os.getenv("MODEL_BASE", "https://api.stepfun.com"),
+            explicit_api_base=os.getenv("MODEL_BASE", "https://open.bigmodel.cn/api/paas/v4/"),
             # Prefer the dedicated model key; fall back to legacy STEP_API_KEY for compatibility.
             explicit_api_key=os.getenv("STEP_MODEL_API_KEY") or os.getenv("STEP_API_KEY", ""),
         ),

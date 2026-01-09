@@ -1,14 +1,19 @@
 import asyncio
 import logging
 import uuid
+import json
+import os
+from datetime import datetime
+from pathlib import Path
+from typing import Optional, List
 
 import uvicorn
 from agentkit.trace import SpanContext, Tracer
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.websockets import WebSocket
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from cortex.agents.types import AgentConfig
@@ -20,6 +25,23 @@ from cortex.server.log.trace import set_trace_id
 
 setup_logging()
 logger = logging.getLogger(__name__)
+
+
+class LogEntry(BaseModel):
+    time: str
+    level: str
+    traceid: Optional[str] = None
+    name: str
+    msg: str
+    exc_info: Optional[str] = None
+
+
+class LogFilter(BaseModel):
+    level: Optional[str] = None
+    traceid: Optional[str] = None
+    name: Optional[str] = None
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
 
 
 def extract_and_set_trace_id(headers: dict) -> str:
@@ -59,9 +81,71 @@ class HttpServer:
         self.orch = orch
         self.tracer = tracer
 
-    async def start(self, host: str = "0.0.0.0", port: int = 8001) -> None:
+    def _read_log_files(self, log_dir: str = "./logs") -> List[LogEntry]:
+        """读取日志文件并返回结构化的日志条目"""
+        log_entries = []
+        log_path = Path(log_dir)
+        
+        if not log_path.exists():
+            return log_entries
+            
+        # 读取当天的日志文件
+        today = datetime.now().strftime('%Y%m%d')
+        log_file = log_path / f"server_{today}.log"
+        
+        if not log_file.exists():
+            return log_entries
+            
+        try:
+            with open(log_file, 'r', encoding='utf-8') as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                        
+                    try:
+                        log_data = json.loads(line)
+                        log_entry = LogEntry(
+                            time=log_data.get('time', ''),
+                            level=log_data.get('level', 'INFO'),
+                            traceid=log_data.get('traceid'),
+                            name=log_data.get('name', ''),
+                            msg=log_data.get('msg', ''),
+                            exc_info=log_data.get('exc_info')
+                        )
+                        log_entries.append(log_entry)
+                    except (json.JSONDecodeError, KeyError):
+                        # 忽略无法解析的行
+                        continue
+        except Exception as e:
+            logger.error(f"Error reading log file {log_file}: {e}")
+            
+        return log_entries
+
+    def _filter_logs(self, logs: List[LogEntry], log_filter: LogFilter) -> List[LogEntry]:
+        """根据过滤条件筛选日志"""
+        filtered_logs = logs
+        
+        if log_filter.level:
+            filtered_logs = [log for log in filtered_logs if log.level == log_filter.level.upper()]
+            
+        if log_filter.traceid:
+            filtered_logs = [log for log in filtered_logs if log.traceid == log_filter.traceid]
+            
+        if log_filter.name:
+            filtered_logs = [log for log in filtered_logs if log_filter.name.lower() in log.name.lower()]
+            
+        if log_filter.start_time:
+            filtered_logs = [log for log in filtered_logs if log.time >= log_filter.start_time]
+            
+        if log_filter.end_time:
+            filtered_logs = [log for log in filtered_logs if log.time <= log_filter.end_time]
+            
+        return filtered_logs
+
+    async def start(self, host: str = "0.0.0.0", port: int = 8008) -> None:
         app = self._build_app()
-        logger.info("Starting HTTP server, listening on 0.0.0.0:8001")
+        logger.info("Starting HTTP server, listening on 0.0.0.0:8008")
         # Configure uvicorn to use Python logging
         server_config = uvicorn.Config(
             app,
@@ -208,5 +292,81 @@ class HttpServer:
         @app.get("/health")
         async def health_check() -> dict[str, str]:
             return {"status": "ok"}
+
+        @app.get("/logs", response_model=List[LogEntry])
+        async def get_logs(
+            level: Optional[str] = Query(None, description="日志级别过滤 (ERROR, WARNING, INFO)"),
+            traceid: Optional[str] = Query(None, description="TraceID 过滤"),
+            name: Optional[str] = Query(None, description="模块名称过滤"),
+            start_time: Optional[str] = Query(None, description="开始时间过滤"),
+            end_time: Optional[str] = Query(None, description="结束时间过滤"),
+            limit: int = Query(100, description="返回日志数量限制"),
+            offset: int = Query(0, description="偏移量")
+        ):
+            """获取结构化日志数据"""
+            log_filter = LogFilter(
+                level=level,
+                traceid=traceid,
+                name=name,
+                start_time=start_time,
+                end_time=end_time
+            )
+            
+            logs = self._read_log_files()
+            filtered_logs = self._filter_logs(logs, log_filter)
+            
+            # 按时间倒序排列
+            filtered_logs.sort(key=lambda x: x.time, reverse=True)
+            
+            # 分页
+            total = len(filtered_logs)
+            paginated_logs = filtered_logs[offset:offset + limit]
+            
+            return paginated_logs
+
+        @app.get("/logs/trace/{traceid}", response_model=List[LogEntry])
+        async def get_logs_by_traceid(traceid: str):
+            """根据TraceID获取所有相关日志"""
+            logs = self._read_log_files()
+            trace_logs = [log for log in logs if log.traceid == traceid]
+            trace_logs.sort(key=lambda x: x.time)
+            return trace_logs
+
+        @app.get("/logs/stats")
+        async def get_log_stats():
+            """获取日志统计信息"""
+            logs = self._read_log_files()
+            
+            stats = {
+                "total": len(logs),
+                "by_level": {},
+                "by_traceid": {},
+                "latest_logs": []
+            }
+            
+            for log in logs:
+                # 按级别统计
+                level = log.level
+                stats["by_level"][level] = stats["by_level"].get(level, 0) + 1
+                
+                # 按TraceID统计
+                if log.traceid:
+                    traceid = log.traceid
+                    stats["by_traceid"][traceid] = stats["by_traceid"].get(traceid, 0) + 1
+            
+            # 最新的10条日志
+            latest = sorted(logs, key=lambda x: x.time, reverse=True)[:10]
+            stats["latest_logs"] = [
+                {
+                    "time": log.time,
+                    "level": log.level,
+                    "traceid": log.traceid,
+                    "name": log.name,
+                    "msg": log.msg[:100] + "..." if len(log.msg) > 100 else log.msg
+                }
+                for log in latest
+            ]
+            
+            return stats
 
         return app

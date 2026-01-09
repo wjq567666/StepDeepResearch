@@ -58,6 +58,11 @@ version-file = "cortex/_version.py"
 
 [tool.uv.sources]
 
+[tool.uv.workspace]
+members = [
+    "my-ai-project",
+]
+
 [tool.ruff]
 # --- Linter 和 Formatter 共享设置 ---
 
